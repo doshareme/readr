@@ -59,6 +59,7 @@ internal class TextDocumentSession(
     }
 
     override suspend fun setResearchPaperMode(enabled: Boolean) = Unit
+    override suspend fun setExcludePageFurniture(enabled: Boolean) = Unit
     override suspend fun requestPageAnalysis(pageIndex: Int, urgent: Boolean, resetQueue: Boolean) = Unit
     override suspend fun prefetchPageAnalysis(anchorPageIndex: Int) = Unit
 
@@ -126,6 +127,7 @@ internal class ComicArchiveDocumentSession(
     }
 
     override suspend fun setResearchPaperMode(enabled: Boolean) = Unit
+    override suspend fun setExcludePageFurniture(enabled: Boolean) = Unit
     override suspend fun requestPageAnalysis(pageIndex: Int, urgent: Boolean, resetQueue: Boolean) = Unit
     override suspend fun prefetchPageAnalysis(anchorPageIndex: Int) = Unit
     override suspend fun getWordsForPage(pageIndex: Int): List<PdfWord> = emptyList()

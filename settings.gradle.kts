@@ -16,6 +16,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven { url = uri("https://jitpack.io") }
     }
 }
 
@@ -28,4 +29,7 @@ include(":pdf")
 include(":tts")
 include(":playback")
 include(":storage")
- 
+include(":pocket_tts_pack")
+include(":phonon_tts_pack")
+include(":ask_model_part1_pack")
+include(":ask_model_part2_pack")

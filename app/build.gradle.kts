@@ -1,58 +1,28 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.ksp)
 }
 
-fun readSecretValue(vararg keys: String): String {
-    val environmentValue = keys.firstNotNullOfOrNull { key ->
-        System.getenv(key)?.takeIf { it.isNotBlank() }
-    }
-    if (environmentValue != null) return environmentValue
-
-    val files = listOf("local.properties", ".env", ",env")
-    val values = files
-        .map(rootProject::file)
-        .filter { it.exists() }
-        .flatMap { it.readLines() }
-        .mapNotNull { line ->
-            val trimmed = line.trim()
-            if (trimmed.isBlank() || trimmed.startsWith("#") || !trimmed.contains("=")) {
-                null
-            } else {
-                val key = trimmed.substringBefore("=").trim()
-                val value = trimmed.substringAfter("=").trim().trim('"', '\'')
-                key to value
-            }
-        }
-        .toMap()
-    return keys.firstNotNullOfOrNull { key -> values[key]?.takeIf { it.isNotBlank() } }.orEmpty()
-}
-
 android {
     namespace = "labs.dx.readr"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "labs.dx.readr"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
-        buildConfigField(
-            "String",
-            "OPENROUTER_API_KEY",
-            "\"${readSecretValue("OPENROUTER_API_KEY", "OPEN_ROUTER_API_KEY").replace("\\", "\\\\").replace("\"", "\\\"")}\""
-        )
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -60,14 +30,17 @@ android {
         }
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+
+    // Voice models and Ask's model ship as on-demand Play asset packs, fetched on first use.
+    assetPacks += listOf(":pocket_tts_pack", ":phonon_tts_pack", ":ask_model_part1_pack", ":ask_model_part2_pack")
 
     buildFeatures {
         compose = true
@@ -77,7 +50,22 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            // Bouncy Castle's post-quantum tables (~8 MB); pdfbox only uses the classic provider.
+            excludes += "/org/bouncycastle/pqc/**"
         }
+    }
+}
+
+// A release bundle without the model zips would ship empty voice packs.
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    doFirst {
+        val missing = listOf(
+            "pocket_tts_pack/src/main/assets/pocket-tts.zip",
+            "phonon_tts_pack/src/main/assets/phonon-tts.zip",
+            "ask_model_part1_pack/src/main/assets/ask-model.part1",
+            "ask_model_part2_pack/src/main/assets/ask-model.part2",
+        ).filterNot { rootProject.file(it).isFile }
+        check(missing.isEmpty()) { "Missing model packs: $missing. Run scripts/build-model-packs.sh first." }
     }
 }
 
@@ -109,7 +97,10 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.hilt.android)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.okhttp)
+    implementation(libs.androidx.media)
+    implementation(libs.play.app.update.ktx)
+    implementation(libs.mlkit.genai.summarization)
+    implementation(libs.litertlm.android)
 
     ksp(libs.hilt.compiler)
 

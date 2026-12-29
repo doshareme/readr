@@ -16,7 +16,7 @@ Readr is an Android document reader that turns PDFs and other document formats i
 - Cloud websocket retry for transient audio stream failures.
 - Research Paper Mode for wide or multi-column technical PDFs.
 - Story Mode, which searches Freesound for cue words in the current text and plays a 10-second background preview at 60% volume with fade-out.
-- OpenRouter-powered document summaries, with summary playback.
+- On-device document summaries with ML Kit GenAI Summarization (Gemini Nano via AICore, supported phones only), with summary playback.
 
 ## Project Structure
 
@@ -41,24 +41,40 @@ Readr/
 
 Minimum Android SDK: 26.
 
-## API Keys
+## Ask (on-device Q&A)
 
-Readr can run with local/on-device narration without cloud keys, but cloud features need keys.
+Ask answers questions about the visible page with [Qwen3.5-4B](https://huggingface.co/litert-community/Qwen3.5-4B)
+(Apache-2.0, `Qwen3.5-4B_mixed_int4.litertlm`, 2.75 GB) on the phone's CPU through
+[LiteRT-LM](https://ai.google.dev/edge/litert-lm/android). It is offered on 64-bit phones with about 8 GB of memory.
+The model is larger than Play's 1.5 GB per-asset-pack limit, so it ships split across two on-demand packs
+(`ask_model_part1_pack`, `ask_model_part2_pack`) that the app joins and checks (SHA-256) after download.
 
-Add keys to `local.properties`, `.env`, or environment variables:
+## Voice models (Play asset packs)
+
+Pocket-TTS and Phonon models ship as on-demand Play asset packs (`pocket_tts_pack`, `phonon_tts_pack`).
+Play downloads a pack the first time its voice is selected. Builds not installed from Play
+(Android Studio runs, sideloads) download the same pinned files directly instead.
+
+Generate the pack files before building a release bundle (the build fails without them).
+The script needs about 6 GB free while it runs:
+
+```bash
+./scripts/build-model-packs.sh
+./gradlew :app:bundleRelease
+```
+
+## Feature flags and API keys
+
+Cloud voice (Rumik) and Story Mode are hidden in release builds. To turn them back on, set
+`readr.cloudVoice=true` / `readr.storyMode=true` in `gradle.properties` and provide keys in
+`local.properties`, `.env`, or environment variables:
 
 ```properties
-RUMIK_API_KEY=your_rumik_key
-OPENROUTER_API_KEY=your_openrouter_key
+RUMIK_API_KEY=your_rumik_key        # or SILK_API_KEY
 FREESOUND_API_TOKEN=your_freesound_token
 ```
 
-Accepted aliases:
-
-- `SILK_API_KEY` can be used instead of `RUMIK_API_KEY`.
-- `OPEN_ROUTER_API_KEY` can be used instead of `OPENROUTER_API_KEY`.
-
-`FREESOUND_API_TOKEN` has a development fallback currently configured in the TTS module, but using your own token is recommended.
+Keys are only compiled in while their feature is enabled. Summaries run on device and need no key.
 
 ## Build
 
