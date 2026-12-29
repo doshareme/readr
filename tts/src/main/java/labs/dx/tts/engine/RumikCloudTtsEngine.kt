@@ -27,6 +27,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import labs.dx.core.domain.model.PocketTtsModelStatus
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -52,6 +54,8 @@ class RumikCloudTtsEngine @Inject constructor(
     @ApplicationContext private val context: Context
 ) : TtsEngine {
     override val events: SharedFlow<TtsEvent> = MutableSharedFlow(extraBufferCapacity = 64)
+    override val pocketTtsModelStatus: StateFlow<PocketTtsModelStatus> get() = NoPocketModelStatus.state
+    override val appliesSpeechRateLive: Boolean get() = true
 
     private val mutableEvents = events as MutableSharedFlow<TtsEvent>
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -63,7 +67,8 @@ class RumikCloudTtsEngine @Inject constructor(
 
     private var currentSettings = NarrationSettings(useCloudTts = true)
     private var activeWebSocket: WebSocket? = null
-    private var activeAudioTrack: AudioTrack? = null
+    @Volatile private var activeAudioTrack: AudioTrack? = null
+    @Volatile private var liveSpeed = 1f
     private var activeAudioTrackReleaser: (() -> Unit)? = null
     private var activeJob: Job? = null
     private var queuedSpeech: QueuedSpeech? = null
@@ -86,6 +91,13 @@ class RumikCloudTtsEngine @Inject constructor(
 
     override suspend fun applySettings(settings: NarrationSettings): Result<Unit> {
         currentSettings = settings
+        // Rumik has no speed parameter, so speed is applied on playback (pitch kept). It changes
+        // the audio now playing as well as every chunk after it.
+        val speed = settings.speechRate.coerceIn(MinSpeechRate, MaxSpeechRate)
+        if (speed != liveSpeed) {
+            liveSpeed = speed
+            activeAudioTrack?.applySpeechRate(speed)
+        }
         return Result.success(Unit)
     }
 
@@ -305,8 +317,10 @@ class RumikCloudTtsEngine @Inject constructor(
         }
         activeAudioTrack = audioTrack
         activeAudioTrackReleaser = releasePlaybackTrack
+        val speed = liveSpeed
+        if (speed != 1f) audioTrack.applySpeechRate(speed)
         val frames = audio.size / BytesPerFrame
-        val durationMs = (frames.toLong() * 1_000L) / SampleRateHz
+        val durationMs = ((frames.toLong() * 1_000L) / SampleRateHz / speed).toLong()
         val nextLeadMs = when {
             durationMs <= ShortAudioPrefetchMs -> 0L
             else -> (durationMs - NextRequestLeadMs).coerceAtLeast(0L)
@@ -540,8 +554,9 @@ class RumikCloudTtsEngine @Inject constructor(
 
     private suspend fun waitForPlaybackToDrain(audioTrack: AudioTrack, targetFrames: Int) {
         if (targetFrames <= 0) return
+        // Speed can change while this plays, so allow for the slowest rate.
         val estimatedMs = (targetFrames.toLong() * 1_000L) / SampleRateHz
-        val deadline = System.currentTimeMillis() + estimatedMs + 2_000L
+        val deadline = System.currentTimeMillis() + (estimatedMs / MinSpeechRate).toLong() + 2_000L
         while (
             audioTrack.playState == AudioTrack.PLAYSTATE_PLAYING &&
             audioTrack.playbackHeadPosition < targetFrames &&
@@ -644,6 +659,8 @@ class RumikCloudTtsEngine @Inject constructor(
         private const val MissingApiKeyMessage =
             "Rumik API key missing. Add RUMIK_API_KEY or SILK_API_KEY to local.properties or .env, then rebuild the app."
         private const val SampleRateHz = 24_000
+        private const val MinSpeechRate = 0.5f
+        private const val MaxSpeechRate = 2.0f
         private const val BytesPerFrame = 2
         private const val NextRequestLeadMs = 3_000L
         private const val ShortAudioPrefetchMs = 1_500L

@@ -21,8 +21,12 @@ class AndroidStorageRepository @Inject constructor(
 ) : StorageRepository {
 
     override suspend fun persistReadPermission(uriString: String): StorageResult<Unit> = withContext(Dispatchers.IO) {
+        val uri = Uri.parse(uriString)
+        // Readr's own copies (its FileProvider) need no grant.
+        if (uri.authority?.startsWith(context.packageName + ".") == true) {
+            return@withContext StorageResult.Success(Unit)
+        }
         runCatching {
-            val uri = Uri.parse(uriString)
             context.contentResolver.takePersistableUriPermission(
                 uri,
                 android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION

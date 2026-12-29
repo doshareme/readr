@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Readr</title>
+    <script src="https://unpkg.com/preact@10.26.4/dist/preact.umd.js"></script>
+    <script src="https://unpkg.com/preact@10.26.4/hooks/dist/hooks.umd.js"></script>
+    <script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f7efe2;
+        --muted: #b8afa2;
+        --line: rgba(247, 239, 226, 0.15);
+        --panel: rgba(19, 22, 28, 0.78);
+        --paper: #efe4d1;
+        --paper-ink: #17191e;
+        --copper: #c9714d;
+        --moss: #829c78;
+        --blue: #718fb1;
+        --charcoal: #0e1118;
+        --shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+        background:
+          radial-gradient(circle at 18% 12%, rgba(113, 143, 177, 0.18), transparent 28%),
+          linear-gradient(110deg, rgba(130, 156, 120, 0.1), transparent 38%),
+          linear-gradient(250deg, rgba(201, 113, 77, 0.14), transparent 42%),
+          var(--charcoal);
+        color: var(--ink);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .shell {
+        overflow: hidden;
+      }
+
+      .nav {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 18px clamp(18px, 5vw, 64px);
+        border-bottom: 1px solid rgba(248, 244, 235, 0.08);
+        background: rgba(17, 20, 25, 0.72);
+        backdrop-filter: blur(18px);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        font-size: 1.05rem;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border: 1px solid rgba(248, 244, 235, 0.2);
+        border-radius: 8px;
+        background: linear-gradient(145deg, var(--copper), #a94e35);
+        color: #fff7ec;
+        box-shadow: 0 12px 26px rgba(215, 120, 66, 0.28);
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: clamp(14px, 2vw, 28px);
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .hero {
+        min-height: 94vh;
+        display: grid;
+        grid-template-columns: minmax(0, 0.95fr) minmax(340px, 1.05fr);
+        align-items: center;
+        gap: clamp(34px, 6vw, 90px);
+        padding: 118px clamp(18px, 5vw, 64px) 42px;
+      }
+
+      .hero-copy {
+        max-width: 720px;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: clamp(4.4rem, 14vw, 12rem);
+        line-height: 0.82;
+        letter-spacing: 0;
+      }
+
+      .lede {
+        max-width: 650px;
+        margin-top: 30px;
+        color: #dfd7ca;
+        font-size: clamp(1.08rem, 2vw, 1.5rem);
+        line-height: 1.55;
+      }
+
+      .bedside-line {
+        display: inline-flex;
+        align-items: center;
+        margin-top: 22px;
+        border: 1px solid rgba(247, 239, 226, 0.15);
+        border-radius: 8px;
+        padding: 10px 12px;
+        color: #d8cabb;
+        background: rgba(247, 239, 226, 0.055);
+        font-size: 0.92rem;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 34px;
+      }
+
+      .button {
+        min-height: 46px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        border: 1px solid rgba(248, 244, 235, 0.18);
+        border-radius: 8px;
+        padding: 0 18px;
+        color: var(--ink);
+        background: rgba(248, 244, 235, 0.08);
+      }
+
+      .button.primary {
+        border-color: transparent;
+        background: var(--ink);
+        color: var(--paper-ink);
+        font-weight: 800;
+      }
+
+      .device-wrap {
+        position: relative;
+        min-height: 620px;
+        display: grid;
+        place-items: center;
+      }
+
+      .device {
+        position: relative;
+        width: min(390px, 82vw);
+        aspect-ratio: 9 / 18.6;
+        border: 1px solid rgba(248, 244, 235, 0.22);
+        border-radius: 34px;
+        padding: 14px;
+        background: #0b0d10;
+        box-shadow: var(--shadow);
+      }
+
+      .screen {
+        height: 100%;
+        overflow: hidden;
+        border-radius: 24px;
+        background: linear-gradient(180deg, #1d2330, #12151c);
+      }
+
+      .reader-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px;
+        border-bottom: 1px solid rgba(248, 244, 235, 0.1);
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .paper {
+        margin: 18px;
+        padding: 20px 18px 92px;
+        border-radius: 8px;
+        background: var(--paper);
+        color: var(--paper-ink);
+        box-shadow: inset 0 0 0 1px rgba(17, 20, 25, 0.08);
+      }
+
+      .paper h2 {
+        max-width: 220px;
+        font-size: 1.2rem;
+        line-height: 1.2;
+      }
+
+      .paper-line {
+        height: 9px;
+        margin-top: 15px;
+        border-radius: 99px;
+        background: rgba(17, 20, 25, 0.18);
+      }
+
+      .paper-line:nth-of-type(2) {
+        width: 84%;
+      }
+
+      .paper-line:nth-of-type(3) {
+        width: 92%;
+      }
+
+      .paper-line:nth-of-type(4) {
+        width: 62%;
+      }
+
+      .highlight {
+        margin-top: 18px;
+        padding: 11px 12px;
+        border-radius: 8px;
+        background: rgba(215, 120, 66, 0.22);
+        font-weight: 800;
+      }
+
+      .controls {
+        position: absolute;
+        inset: auto 26px 26px;
+        display: grid;
+        gap: 13px;
+        padding: 16px;
+        border: 1px solid rgba(248, 244, 235, 0.14);
+        border-radius: 18px;
+        background: rgba(17, 20, 25, 0.86);
+        backdrop-filter: blur(18px);
+      }
+
+      .sleep-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        color: #d9cebd;
+        font-size: 0.82rem;
+      }
+
+      .sleep-row span:last-child {
+        color: var(--muted);
+      }
+
+      .progress {
+        height: 6px;
+        overflow: hidden;
+        border-radius: 99px;
+        background: rgba(248, 244, 235, 0.12);
+      }
+
+      .progress span {
+        display: block;
+        width: 62%;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--copper);
+      }
+
+      .control-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .control-pill {
+        min-width: 0;
+        border: 1px solid rgba(248, 244, 235, 0.14);
+        border-radius: 8px;
+        padding: 9px 11px;
+        color: var(--muted);
+        font-size: 0.78rem;
+        white-space: nowrap;
+      }
+
+      .float-card {
+        position: absolute;
+        border: 1px solid rgba(248, 244, 235, 0.18);
+        border-radius: 8px;
+        padding: 14px;
+        background: rgba(23, 26, 31, 0.82);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.24);
+        backdrop-filter: blur(18px);
+      }
+
+      .float-card strong {
+        display: block;
+        font-size: 0.88rem;
+      }
+
+      .float-card span {
+        display: block;
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+
+      .float-card.one {
+        top: 92px;
+        left: 0;
+      }
+
+      .float-card.two {
+        right: 0;
+        bottom: 116px;
+      }
+
+      .section {
+        padding: 78px clamp(18px, 5vw, 64px);
+        border-top: 1px solid rgba(248, 244, 235, 0.08);
+      }
+
+      .section-head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 30px;
+      }
+
+      .section h2 {
+        max-width: 760px;
+        font-size: clamp(2rem, 4vw, 4.4rem);
+        line-height: 0.98;
+        letter-spacing: 0;
+      }
+
+      .section-note {
+        max-width: 420px;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .feature {
+        min-height: 190px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 18px;
+        background: rgba(248, 244, 235, 0.045);
+      }
+
+      .feature-number {
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .feature p {
+        color: #eee5d7;
+        font-size: clamp(1rem, 1.5vw, 1.16rem);
+        line-height: 1.42;
+      }
+
+      .story-band {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(320px, 1.1fr);
+        gap: clamp(24px, 5vw, 64px);
+        align-items: center;
+      }
+
+      .ambient {
+        min-height: 460px;
+        display: grid;
+        align-content: center;
+        gap: 16px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: clamp(22px, 4vw, 46px);
+        background:
+          linear-gradient(135deg, rgba(113, 143, 177, 0.2), transparent 38%),
+          linear-gradient(210deg, rgba(130, 156, 120, 0.2), transparent 45%),
+          rgba(248, 244, 235, 0.045);
+      }
+
+      .wave {
+        display: grid;
+        grid-template-columns: repeat(20, 1fr);
+        align-items: center;
+        gap: 5px;
+        height: 130px;
+      }
+
+      .wave span {
+        min-width: 4px;
+        height: 35%;
+        border-radius: 99px;
+        background: linear-gradient(180deg, var(--blue), var(--moss));
+      }
+
+      .mode-list {
+        display: grid;
+        gap: 12px;
+      }
+
+      .mode {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 14px;
+        align-items: start;
+        border-bottom: 1px solid rgba(248, 244, 235, 0.1);
+        padding: 18px 0;
+      }
+
+      .mode-icon {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border: 1px solid rgba(248, 244, 235, 0.16);
+        border-radius: 8px;
+        color: var(--charcoal);
+        background: var(--ink);
+        font-weight: 900;
+      }
+
+      .mode h3 {
+        font-size: 1.05rem;
+      }
+
+      .mode p {
+        margin-top: 7px;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .structure {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .module {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 16px;
+        background: rgba(248, 244, 235, 0.04);
+      }
+
+      .module strong {
+        display: block;
+        color: #fff7ec;
+      }
+
+      .module span {
+        display: block;
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 0.88rem;
+        line-height: 1.44;
+      }
+
+      .build {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+        gap: 18px;
+        align-items: stretch;
+      }
+
+      .code-panel {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #0b0d10;
+      }
+
+      .code-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(248, 244, 235, 0.1);
+        padding: 13px 15px;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      pre {
+        margin: 0;
+        overflow-x: auto;
+        padding: 18px;
+        color: #f4e6d2;
+        font-size: 0.92rem;
+        line-height: 1.65;
+      }
+
+      .requirements {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 22px;
+        background: rgba(248, 244, 235, 0.045);
+      }
+
+      .requirements ul {
+        display: grid;
+        gap: 12px;
+        margin: 18px 0 0;
+        padding: 0;
+        list-style: none;
+        color: var(--muted);
+      }
+
+      .footer {
+        padding: 42px clamp(18px, 5vw, 64px);
+        border-top: 1px solid rgba(248, 244, 235, 0.1);
+        color: var(--muted);
+      }
+
+      @media (max-width: 1040px) {
+        .hero,
+        .story-band,
+        .build {
+          grid-template-columns: 1fr;
+        }
+
+        .hero {
+          padding-top: 110px;
+        }
+
+        .device-wrap {
+          min-height: auto;
+          padding-bottom: 46px;
+        }
+
+        .feature-grid,
+        .structure {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 700px) {
+        .nav {
+          position: absolute;
+        }
+
+        .nav-links {
+          display: none;
+        }
+
+        .hero {
+          min-height: auto;
+          padding-top: 92px;
+        }
+
+        .hero-actions,
+        .section-head {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .button {
+          width: 100%;
+        }
+
+        .device {
+          width: min(360px, 94vw);
+        }
+
+        .float-card {
+          display: none;
+        }
+
+        .feature-grid,
+        .structure {
+          grid-template-columns: 1fr;
+        }
+
+        .feature {
+          min-height: 150px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      const { h, render } = preact;
+      const { useEffect } = preactHooks;
+      const html = htm.bind(h);
+
+      const features = [
+        "Open PDF, EPUB, Word, text, HTML, XML, and comic archive documents from Android storage.",
+        "Resume documents from saved reading progress.",
+        "Double-tap a word or paragraph area to start narration near that point.",
+        "On-device TTS support with voice, language, and speed controls.",
+        "Rumik cloud TTS support with configurable voice profile: gender, age range, regional accent.",
+        "Queued cloud narration that requests the next chunk before the current audio finishes.",
+        "Cloud websocket retry for transient audio stream failures.",
+        "Research Paper Mode for wide or multi-column technical PDFs.",
+        "Story Mode, which searches Freesound for cue words in the current text and plays a 10-second background preview at 60% volume with fade-out.",
+        "OpenRouter-powered document summaries, with summary playback.",
+      ];
+
+      const modules = [
+        ["app", "Main Android app, Compose UI, navigation, onboarding, summaries"],
+        ["core-domain", "Shared domain models, repository interfaces, playback state"],
+        ["core-data", "Room database and persistence repositories"],
+        ["core-ui", "Shared Compose theme and UI primitives"],
+        ["pdf", "Document opening, PDF rendering, text/layout extraction"],
+        ["playback", "Narration playback controller and utterance chunking"],
+        ["storage", "Android storage/document descriptor integration"],
+        ["tts", "Android TTS, Rumik cloud TTS, Freesound Story Mode support"],
+      ];
+
+      const requirements = [
+        "Android Studio",
+        "JDK 17",
+        "Android SDK with compile SDK 36",
+        "Gradle wrapper included in the repository",
+        "Minimum Android SDK: 26.",
+      ];
+
+      const waveBars = Array.from({ length: 20 }, (_, index) => index);
+
+      function App() {
+        useEffect(() => {
+          const ctx = gsap.context(() => {
+            gsap.from(".nav", { y: -18, opacity: 0, duration: 0.7, ease: "power3.out" });
+            gsap.from(".hero-copy > *", {
+              y: 34,
+              opacity: 0,
+              duration: 0.9,
+              stagger: 0.12,
+              ease: "power3.out",
+            });
+            gsap.from(".device", {
+              y: 42,
+              rotate: -3,
+              opacity: 0,
+              duration: 1.1,
+              ease: "power3.out",
+              delay: 0.15,
+            });
+            gsap.from(".float-card", {
+              y: 22,
+              opacity: 0,
+              duration: 0.8,
+              stagger: 0.15,
+              ease: "power3.out",
+              delay: 0.55,
+            });
+            gsap.to(".highlight", {
+              backgroundColor: "rgba(215, 120, 66, 0.36)",
+              repeat: -1,
+              yoyo: true,
+              duration: 1.2,
+              ease: "sine.inOut",
+            });
+            gsap.to(".progress span", {
+              width: "78%",
+              repeat: -1,
+              yoyo: true,
+              duration: 2.8,
+              ease: "sine.inOut",
+            });
+            gsap.to(".wave span", {
+              height: (index) => `${28 + ((index * 17) % 68)}%`,
+              repeat: -1,
+              yoyo: true,
+              duration: 0.8,
+              stagger: { each: 0.035, from: "center" },
+              ease: "sine.inOut",
+            });
+            gsap.from(".feature, .module, .mode, .code-panel, .requirements", {
+              y: 28,
+              opacity: 0,
+              duration: 0.75,
+              stagger: 0.045,
+              ease: "power2.out",
+            });
+          });
+
+          return () => ctx.revert();
+        }, []);
+
+        return html`
+          <main class="shell">
+            <nav class="nav" aria-label="Primary">
+              <a class="brand" href="#top" aria-label="Readr">
+                <span class="brand-mark">R</span>
+                <span>Readr</span>
+              </a>
+              <div class="nav-links">
+                <a href="#features">Features</a>
+                <a href="#story">Story Mode</a>
+                <a href="#structure">Project Structure</a>
+                <a href="#build">Build</a>
+                <a href="https://github.com/doshareme/readr">GitHub</a>
+                <a href="https://play.google.com/store/apps/details?id=labs.dx.readr">Play Store</a>
+              </div>
+            </nav>
+
+            <section class="hero" id="top">
+              <div class="hero-copy">
+                <h1>Readr</h1>
+                <p class="lede">
+                  Readr is an Android document reader that turns PDFs and other
+                  document formats into narrated, resumable bedside reading
+                  sessions. Settle in with live highlighting, local or cloud
+                  text-to-speech, AI summaries, and optional Story Mode ambience,
+                  then resume from saved reading progress.
+                </p>
+                <p class="bedside-line">
+                  Double-tap, listen from that point, and come back where you left off.
+                </p>
+                <div class="hero-actions">
+                  <a class="button primary" href="https://play.google.com/store/apps/details?id=labs.dx.readr">Play Store</a>
+                  <a class="button" href="#build">Build</a>
+                  <a class="button" href="https://github.com/doshareme/readr">GitHub</a>
+                </div>
+              </div>
+
+              <div class="device-wrap" aria-label="Readr reader preview">
+                <div class="float-card one">
+                  <strong>Saved reading progress</strong>
+                  <span>Resume documents when the night continues</span>
+                </div>
+                <div class="device">
+                  <div class="screen">
+                    <div class="reader-top">
+                      <span>Saved reading progress</span>
+                      <span>62%</span>
+                    </div>
+                    <div class="paper">
+                      <h2>Bedside reading, narrated and resumable</h2>
+                      <div class="paper-line"></div>
+                      <div class="paper-line"></div>
+                      <div class="paper-line"></div>
+                      <p class="highlight">
+                        Double-tap a word or paragraph area to start narration
+                        near that point.
+                      </p>
+                      <div class="paper-line"></div>
+                      <div class="paper-line"></div>
+                    </div>
+                    <div class="controls">
+                      <div class="progress"><span></span></div>
+                      <div class="sleep-row">
+                        <strong>Story Mode ambience</strong>
+                        <span>60% volume</span>
+                      </div>
+                      <div class="control-row">
+                        <span class="control-pill">voice</span>
+                        <span class="control-pill">language</span>
+                        <span class="control-pill">speed</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="float-card two">
+                  <strong>On-device or cloud TTS</strong>
+                  <span>Voice, language, and speed controls</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="section" id="features">
+              <div class="section-head">
+                <h2>Features</h2>
+                <p class="section-note">
+                  Built for documents you want to keep reading after the lights
+                  are low: local narration, cloud narration, summaries, live
+                  highlighting, and resumable progress.
+                </p>
+              </div>
+              <div class="feature-grid">
+                ${features.map(
+                  (feature, index) => html`
+                    <article class="feature">
+                      <span class="feature-number">${String(index + 1).padStart(2, "0")}</span>
+                      <p>${feature}</p>
+                    </article>
+                  `,
+                )}
+              </div>
+            </section>
+
+            <section class="section" id="story">
+              <div class="story-band">
+                <div>
+                  <h2>Cloud TTS and Story Mode for bedside listening</h2>
+                  <div class="mode-list">
+                    <article class="mode">
+                      <span class="mode-icon">T</span>
+                      <div>
+                        <h3>Cloud TTS</h3>
+                        <p>
+                          Cloud narration uses Rumik over websocket. Readr sends
+                          paragraph-sized chunks and queues the next chunk
+                          shortly before the current audio ends to reduce gaps.
+                          If the websocket fails before audio completes, the app
+                          retries with a fresh websocket session for the same
+                          text.
+                        </p>
+                      </div>
+                    </article>
+                    <article class="mode">
+                      <span class="mode-icon">V</span>
+                      <div>
+                        <h3>Voice descriptions</h3>
+                        <p>
+                          a &lt;gender&gt; voice in &lt;age&gt; with
+                          &lt;region&gt; accent and casual speaker with medium
+                          intensity at conversational pace
+                        </p>
+                      </div>
+                    </article>
+                    <article class="mode">
+                      <span class="mode-icon">S</span>
+                      <div>
+                        <h3>Story Mode</h3>
+                        <p>
+                          Story Mode is available from the reader controls. When
+                          enabled, Readr scans the current narration text for
+                          configured cue words, searches Freesound, downloads
+                          the first result's preview-hq-mp3, caches it
+                          on-device, and plays 10 seconds under the narration
+                          with fade-out.
+                        </p>
+                      </div>
+                    </article>
+                  </div>
+                </div>
+                <div class="ambient" aria-label="Story Mode ambience preview">
+                  <h2>Story Mode</h2>
+                  <p class="section-note">
+                    10-second background preview at 60% volume with fade-out
+                    under the narration.
+                  </p>
+                  <div class="wave">
+                    ${waveBars.map(() => html`<span></span>`)}
+                  </div>
+                  <p class="section-note">
+                    The Freesound cache is stored in the app cache directory
+                    under: freesound-story/
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section class="section" id="structure">
+              <div class="section-head">
+                <h2>Project Structure</h2>
+              </div>
+              <div class="structure">
+                ${modules.map(
+                  ([name, description]) => html`
+                    <article class="module">
+                      <strong>${name}/</strong>
+                      <span>${description}</span>
+                    </article>
+                  `,
+                )}
+              </div>
+            </section>
+
+            <section class="section" id="build">
+              <div class="section-head">
+                <h2>Build</h2>
+              </div>
+              <div class="build">
+                <div class="code-panel">
+                  <div class="code-head">
+                    <span>Gradle</span>
+                    <span>Readr</span>
+                  </div>
+                  <pre><code>./gradlew :app:compileDebugKotlin
+./gradlew :app:assembleDebug
+./gradlew testDebugUnitTest
+./gradlew lintDebug</code></pre>
+                </div>
+                <aside class="requirements">
+                  <h3>Requirements</h3>
+                  <ul>
+                    ${requirements.map((item) => html`<li>${item}</li>`)}
+                  </ul>
+                </aside>
+              </div>
+            </section>
+
+            <section class="section" id="keys">
+              <div class="section-head">
+                <h2>API Keys</h2>
+                <p class="section-note">
+                  Readr can run with local/on-device narration without cloud
+                  keys, but cloud features need keys.
+                </p>
+              </div>
+              <div class="build">
+                <div class="code-panel">
+                  <div class="code-head">
+                    <span>local.properties, .env, or environment variables</span>
+                    <span>Cloud features</span>
+                  </div>
+                  <pre><code>RUMIK_API_KEY=your_rumik_key
+OPENROUTER_API_KEY=your_openrouter_key
+FREESOUND_API_TOKEN=your_freesound_token</code></pre>
+                </div>
+                <aside class="requirements">
+                  <h3>Accepted aliases</h3>
+                  <ul>
+                    <li>SILK_API_KEY can be used instead of RUMIK_API_KEY.</li>
+                    <li>OPEN_ROUTER_API_KEY can be used instead of OPENROUTER_API_KEY.</li>
+                    <li>
+                      FREESOUND_API_TOKEN has a development fallback currently
+                      configured in the TTS module, but using your own token is
+                      recommended.
+                    </li>
+                  </ul>
+                </aside>
+              </div>
+            </section>
+
+            <footer class="footer">Readr</footer>
+          </main>
+        `;
+      }
+
+      render(html`<${App} />`, document.getElementById("app"));
+    </script>
+  </body>
+</html>
