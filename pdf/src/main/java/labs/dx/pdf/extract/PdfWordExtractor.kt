@@ -23,7 +23,8 @@ internal class PdfWordExtractor {
         globalWordStart: Int,
         sentenceStart: Int,
         paragraphStart: Int,
-        layout: PageReadingLayout = PageReadingLayout(ReadingLayoutMode.SINGLE_COLUMN)
+        layout: PageReadingLayout = PageReadingLayout(ReadingLayoutMode.SINGLE_COLUMN),
+        excludePageFurniture: Boolean = false
     ): PageExtractionResult {
         val collector = BoundingBoxStripper(pageIndex)
         collector.startPage = pageIndex + 1
@@ -38,9 +39,11 @@ internal class PdfWordExtractor {
         var previousHeight = 0f
 
         val orderedWords = reorderWords(collector.words, layout)
+        val pageHeight = document.getPage(pageIndex).mediaBox.height
 
         orderedWords.forEach { raw ->
             if (raw.text.isBlank()) return@forEach
+            if (excludePageFurniture && isPageFurniture(raw, pageHeight)) return@forEach
             if (!previousTop.isNaN()) {
                 val verticalDelta = kotlin.math.abs(raw.bounds.top - previousTop)
                 if (verticalDelta > (previousHeight * 1.4f).coerceAtLeast(12f)) {
@@ -73,6 +76,14 @@ internal class PdfWordExtractor {
             nextSentenceIndex = sentenceIndex,
             nextParagraphIndex = paragraphIndex
         )
+    }
+
+    private fun isPageFurniture(raw: RawWord, pageHeight: Float): Boolean {
+        val topRatio = raw.bounds.top / pageHeight
+        val bottomRatio = raw.bounds.bottom / pageHeight
+        val trimmed = raw.text.trim()
+        val looksLikePageNumber = trimmed.matches(pageNumberPattern)
+        return topRatio < 0.07f || bottomRatio > 0.93f || looksLikePageNumber
     }
 
     private data class RawWord(val text: String, val bounds: RectF)
@@ -193,5 +204,6 @@ internal class PdfWordExtractor {
 
     private companion object {
         val sentenceTerminators = setOf('.', '!', '?', ';', ':')
+        val pageNumberPattern = Regex("(?i)(page\\s*)?\\d+(\\s*(of|/)\\s*\\d+)?")
     }
 }

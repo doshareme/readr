@@ -9,6 +9,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import labs.dx.core.domain.model.PocketTtsModelStatus
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import labs.dx.core.domain.model.NarrationSettings
@@ -25,6 +27,7 @@ class AndroidTtsEngine @Inject constructor(
 ) : TtsEngine {
 
     override val events: SharedFlow<TtsEvent> = MutableSharedFlow(extraBufferCapacity = 32)
+    override val pocketTtsModelStatus: StateFlow<PocketTtsModelStatus> get() = NoPocketModelStatus.state
     private val mutableEvents = events as MutableSharedFlow<TtsEvent>
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.Main
 

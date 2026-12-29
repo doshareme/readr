@@ -55,7 +55,7 @@ internal fun PageReadingLayout.toDebugInfo(): PdfPageLayoutDebugInfo {
 
 @Singleton
 internal class PageLayoutAnalyzer @Inject constructor() {
-    private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
     suspend fun analyze(bitmap: Bitmap): PageReadingLayout {
         val text = suspendCancellableCoroutine<com.google.mlkit.vision.text.Text> { continuation ->
